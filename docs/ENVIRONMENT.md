@@ -4,14 +4,14 @@ CogniStream targets **Python 3.12+** for ingestion, Polars processing, analytics
 
 ## 1. Create a Virtual Environment
 
-On Windows PowerShell (explicitly using Python 3.12):
+### Windows PowerShell
 
 ```powershell
-& "C:\Users\sania\AppData\Local\Programs\Python\Python312\python.exe" -m venv .venv
+py -3.12 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 ```
 
-On macOS / Linux:
+### macOS / Linux
 
 ```bash
 python3.12 -m venv .venv
@@ -27,10 +27,18 @@ python -m pip install -r requirements.txt
 
 ## 3. Configure Environment Variables
 
-Copy `.env.example` to `.env` and adjust any credentials or threshold overrides:
+Copy `.env.example` to `.env` and adjust any credentials or threshold overrides.
+
+### Windows PowerShell
 
 ```powershell
 Copy-Item .env.example .env
+```
+
+### macOS / Linux
+
+```bash
+cp .env.example .env
 ```
 
 ## 4. Verify Installation
