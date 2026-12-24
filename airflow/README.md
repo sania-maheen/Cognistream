@@ -1,6 +1,9 @@
 # Airflow
 
-Apache Airflow Docker Compose configuration, scheduled DAGs, and custom plugins for CogniStream:
+Apache Airflow Docker Compose configuration and daily pipeline DAG for CogniStream.
 
-- `dags/` – Scheduled ingestion, Polars processing, and ClickHouse loading DAGs.
-- `plugins/` – Reusable Airflow operators or hooks if required by pipeline tasks.
+## Services (defined in `docker-compose.yml`)
+- `postgres`: Metadata backend for Airflow `LocalExecutor`.
+- `airflow-init`: Runs `airflow db migrate` and creates the `admin` / `admin` user.
+- `airflow-webserver`: Exposes the Airflow UI at `http://localhost:8080`.
+- `airflow-scheduler`: Runs `cognistream_daily_pipeline_dag` on a `@daily` schedule.

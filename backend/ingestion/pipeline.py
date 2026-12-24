@@ -1,4 +1,4 @@
-"""Unified ingestion pipeline validating and storing raw activity events as JSON."""
+"""Unified ingestion pipeline fetching from mock endpoints and storing validated JSON."""
 
 from __future__ import annotations
 
@@ -7,11 +7,8 @@ from collections import Counter
 from datetime import date, datetime, timezone
 from pathlib import Path
 
-from backend.ingestion.github_extractor import extract_github_events
-from backend.ingestion.jira_extractor import extract_jira_events
+from backend.ingestion.mock_client import fetch_source_events
 from backend.ingestion.schema import IngestionBatchSummary, UnifiedDeveloperEvent
-from backend.ingestion.slack_extractor import extract_slack_events
-from backend.ingestion.vscode_extractor import extract_vscode_events
 
 DEFAULT_RAW_OUTPUT = Path("data/raw/events_unified.json")
 
@@ -20,13 +17,14 @@ def collect_and_validate_events(
     start_date: date = date(2026, 12, 1),
     num_workdays: int = 10,
     seed: int = 42,
+    base_url: str | None = None,
 ) -> list[UnifiedDeveloperEvent]:
-    """Run all 4 source extractors and validate every record via Pydantic."""
+    """Fetch all 4 mock API endpoints and validate every record via Pydantic."""
     raw_records = (
-        extract_github_events(start_date=start_date, num_workdays=num_workdays, seed=seed)
-        + extract_jira_events(start_date=start_date, num_workdays=num_workdays, seed=seed + 1000)
-        + extract_slack_events(start_date=start_date, num_workdays=num_workdays, seed=seed + 2000)
-        + extract_vscode_events(start_date=start_date, num_workdays=num_workdays, seed=seed + 3000)
+        fetch_source_events("github", start_date=start_date, num_workdays=num_workdays, seed=seed, base_url=base_url)
+        + fetch_source_events("jira", start_date=start_date, num_workdays=num_workdays, seed=seed + 1000, base_url=base_url)
+        + fetch_source_events("slack", start_date=start_date, num_workdays=num_workdays, seed=seed + 2000, base_url=base_url)
+        + fetch_source_events("vscode", start_date=start_date, num_workdays=num_workdays, seed=seed + 3000, base_url=base_url)
     )
     validated = [UnifiedDeveloperEvent.model_validate(record) for record in raw_records]
     validated.sort(key=lambda evt: (evt.timestamp, evt.event_id))
@@ -38,13 +36,14 @@ def run_ingestion(
     start_date: date = date(2026, 12, 1),
     num_workdays: int = 10,
     seed: int = 42,
+    base_url: str | None = None,
 ) -> IngestionBatchSummary:
     """Extract, validate, and persist unified developer activity events to JSON."""
     target = Path(output_path)
     target.parent.mkdir(parents=True, exist_ok=True)
 
     events = collect_and_validate_events(
-        start_date=start_date, num_workdays=num_workdays, seed=seed
+        start_date=start_date, num_workdays=num_workdays, seed=seed, base_url=base_url
     )
     payload = [event.model_dump(mode="json") for event in events]
     target.write_text(json.dumps(payload, indent=2), encoding="utf-8")
